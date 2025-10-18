@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Patch Scheduler</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>PatchGuard</span>
+                </div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li class="nav-item" data-page="vulnerabilities">
+                    <i class="fas fa-bug"></i>
+                    <span>Vulnerabilities</span>
+                </li>
+                <li class="nav-item" data-page="scheduler">
+                    <i class="fas fa-clock"></i>
+                    <span>Scheduler</span>
+                </li>
+                <li class="nav-item" data-page="analytics">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Analytics</span>
+                </li>
+                <li class="nav-item" data-page="ml">
+                    <i class="fas fa-brain"></i>
+                    <span>AI/ML</span>
+                </li>
+                <li class="nav-item" data-page="monitoring">
+                    <i class="fas fa-satellite-dish"></i>
+                    <span>Real-time</span>
+                </li>
+                <li class="nav-item" data-page="history">
+                    <i class="fas fa-history"></i>
+                    <span>History</span>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1 class="page-title">Dashboard</h1>
+                    <p class="page-subtitle">Monitor and manage your patch schedule</p>
+                </div>
+                <div class="header-right">
+                    <button class="btn btn-primary" id="refreshBtn">
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Page -->
+            <div class="page-content" id="dashboard-page">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon critical">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="totalPatches">0</h3>
+                            <p>Total Patches</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon high">
+                            <i class="fas fa-fire"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="criticalPatches">0</h3>
+                            <p>Critical Patches</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon medium">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="pendingPatches">0</h3>
+                            <p>Pending</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon low">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="avgRiskScore">0.0</h3>
+                            <p>Avg Risk Score</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patches Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Pending Patches</h2>
+                        <div class="card-actions">
+                            <select id="filterStatus" class="select-input">
+                                <option value="all">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="completed">Completed</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-content">
+                        <div class="table-container">
+                            <table class="patches-table" id="patchesTable">
+                                <thead>
+                                    <tr>
+                                        <th>System ID</th>
+                                        <th>Patch ID</th>
+                                        <th>CVE ID</th>
+                                        <th>CVSS Score</th>
+                                        <th>Risk Score</th>
+                                        <th>Scheduled Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="patchesTableBody">
+                                    <!-- Dynamic content -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vulnerabilities Page -->
+            <div class="page-content hidden" id="vulnerabilities-page">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="generate">Generate Sample</button>
+                    <button class="tab-btn" data-tab="manual">Manual Input</button>
+                    <button class="tab-btn" data-tab="upload">File Upload</button>
+                </div>
+
+                <!-- Generate Sample Tab -->
+                <div class="tab-content active" id="generate-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Generate Sample Data</h2>
+                        </div>
+                        <div class="card-content">
+                            <p class="text-muted">Generate fake vulnerability data for testing the system.</p>
+                            <div class="form-group">
+                                <label for="sampleCount">Number of vulnerabilities:</label>
+                                <input type="number" id="sampleCount" class="form-input" value="10" min="1" max="50">
+                            </div>
+                            <button class="btn btn-primary" id="generateSampleBtn">
+                                <i class="fas fa-magic"></i>
+                                Generate Sample Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Input Tab -->
+                <div class="tab-content" id="manual-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Add Vulnerability</h2>
+                        </div>
+                        <div class="card-content">
+                            <form id="vulnerabilityForm" class="form-grid">
+                                <div class="form-group">
+                                    <label for="systemId">System ID:</label>
+                                    <input type="text" id="systemId" class="form-input" value="WEB-SERVER-01" required>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="patchId">Patch ID:</label>
+                                    <input type="text" id="patchId" class="form-input" value="PATCH-1234" required>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="cveId">CVE ID:</label>
+                                    <input type="text" id="cveId" class="form-input" value="CVE-2024-1234" required>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="cvssScore">CVSS Score:</label>
+                                    <input type="number" id="cvssScore" class="form-input" value="7.5" min="0" max="10" step="0.1" required>
+                                </div>
+                                
+                                <div class="form-group full-width">
+                                    <label for="description">Description:</label>
+                                    <textarea id="description" class="form-input" rows="3" required>Sample vulnerability description</textarea>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="usagePattern">Usage Pattern:</label>
+                                    <select id="usagePattern" class="form-input" required>
+                                        <option value="high">High</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="low">Low</option>
+                                        <option value="variable">Variable</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="systemCriticality">System Criticality:</label>
+                                    <select id="systemCriticality" class="form-input" required>
+                                        <option value="high">High</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="low">Low</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group checkbox-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="exploitAvailable">
+                                        <span class="checkmark"></span>
+                                        Exploit Available
+                                    </label>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-plus"></i>
+                                        Add Vulnerability
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File Upload Tab -->
+                <div class="tab-content" id="upload-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>File Upload</h2>
+                        </div>
+                        <div class="card-content">
+                            <p class="text-muted">Upload vulnerability data from JSON or CSV files.</p>
+                            <div class="upload-area" id="uploadArea">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Drag and drop files here or click to browse</p>
+                                <input type="file" id="fileInput" accept=".json,.csv" hidden>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scheduler Page -->
+            <div class="page-content hidden" id="scheduler-page">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Patch Scheduler</h2>
+                    </div>
+                    <div class="card-content">
+                        <div class="scheduler-info">
+                            <h3>Scheduling Algorithm</h3>
+                            <div class="algorithm-grid">
+                                <div class="algorithm-item critical">
+                                    <div class="priority-badge critical">Critical</div>
+                                    <p>CVSS ≥ 8.0 OR exploit available</p>
+                                    <span>Schedule within 24 hours</span>
+                                </div>
+                                <div class="algorithm-item high">
+                                    <div class="priority-badge high">High</div>
+                                    <p>CVSS ≥ 6.0</p>
+                                    <span>Schedule within 3 days (2 AM)</span>
+                                </div>
+                                <div class="algorithm-item medium">
+                                    <div class="priority-badge medium">Medium</div>
+                                    <p>CVSS ≥ 4.0</p>
+                                    <span>Schedule within 1 week (2 AM)</span>
+                                </div>
+                                <div class="algorithm-item low">
+                                    <div class="priority-badge low">Low</div>
+                                    <p>CVSS < 4.0</p>
+                                    <span>Schedule within 2 weeks (2 AM)</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="scheduler-actions">
+                            <button class="btn btn-primary btn-large" id="runSchedulerBtn">
+                                <i class="fas fa-rocket"></i>
+                                Run Scheduler
+                            </button>
+                        </div>
+                        
+                        <div id="schedulerResults" class="scheduler-results hidden">
+                            <!-- Results will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Page -->
+            <div class="page-content hidden" id="analytics-page">
+                <div class="analytics-grid">
+                    <!-- Summary Cards -->
+                    <div class="card analytics-summary">
+                        <div class="card-header">
+                            <h2>Analytics Summary</h2>
+                            <button class="btn btn-primary" id="refreshAnalyticsBtn">
+                                <i class="fas fa-sync-alt"></i>
+                                Refresh
+                            </button>
+                        </div>
+                        <div class="card-content">
+                            <div class="summary-grid" id="analyticsSummary">
+                                <!-- Dynamic summary content -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Charts Grid -->
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <h3>Risk Distribution</h3>
+                            <div id="riskDistributionChart" class="chart-container"></div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <h3>Priority Breakdown</h3>
+                            <div id="priorityPieChart" class="chart-container"></div>
+                        </div>
+                        
+                        <div class="chart-card full-width">
+                            <h3>Scheduling Timeline</h3>
+                            <div id="timelineChart" class="chart-container"></div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <h3>System Heatmap</h3>
+                            <div id="systemHeatmapChart" class="chart-container"></div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <h3>Trend Analysis</h3>
+                            <div id="trendAnalysisChart" class="chart-container"></div>
+                        </div>
+                        
+                        <div class="chart-card full-width">
+                            <h3>CVSS Analysis</h3>
+                            <div id="cvssAnalysisChart" class="chart-container"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recommendations -->
+                    <div class="card recommendations">
+                        <div class="card-header">
+                            <h2>AI Recommendations</h2>
+                        </div>
+                        <div class="card-content">
+                            <div id="recommendationsList">
+                                <!-- Dynamic recommendations -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ML/AI Page -->
+            <div class="page-content hidden" id="ml-page">
+                <div class="ml-grid">
+                    <!-- Model Status -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>ML Model Status</h2>
+                            <div class="card-actions">
+                                <button class="btn btn-primary" id="trainModelsBtn">
+                                    <i class="fas fa-cogs"></i>
+                                    Train Models
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-content">
+                            <div id="modelStatus" class="model-status">
+                                <!-- Dynamic model status -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- ML Predictions -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>AI-Powered Predictions</h2>
+                            <button class="btn btn-primary" id="runMLPredictionsBtn">
+                                <i class="fas fa-magic"></i>
+                                Run Predictions
+                            </button>
+                        </div>
+                        <div class="card-content">
+                            <div id="mlPredictions" class="predictions-container">
+                                <!-- Dynamic predictions -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Feature Importance -->
+                    <div class="card full-width">
+                        <div class="card-header">
+                            <h2>Feature Importance Analysis</h2>
+                        </div>
+                        <div class="card-content">
+                            <div id="featureImportance" class="feature-importance">
+                                <!-- Dynamic feature importance -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Enhanced Scheduler -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>AI-Enhanced Scheduler</h2>
+                        </div>
+                        <div class="card-content">
+                            <p class="text-muted">Use machine learning to enhance patch scheduling decisions with predictive analytics.</p>
+                            <button class="btn btn-primary btn-large" id="runEnhancedSchedulerBtn">
+                                <i class="fas fa-robot"></i>
+                                Run AI-Enhanced Scheduler
+                            </button>
+                            <div id="enhancedSchedulerResults" class="scheduler-results hidden">
+                                <!-- Results will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Monitoring Page -->
+            <div class="page-content hidden" id="monitoring-page">
+                <div class="monitoring-grid">
+                    <!-- Connection Status -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Real-time Status</h2>
+                            <div class="status-indicator" id="connectionStatus">
+                                <span class="status-dot disconnected"></span>
+                                <span>Disconnected</span>
+                            </div>
+                        </div>
+                        <div class="card-content">
+                            <div class="monitoring-controls">
+                                <button class="btn btn-primary" id="startMonitoringBtn">
+                                    <i class="fas fa-play"></i>
+                                    Start Monitoring
+                                </button>
+                                <button class="btn btn-secondary" id="stopMonitoringBtn">
+                                    <i class="fas fa-stop"></i>
+                                    Stop Monitoring
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Live Alerts -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Live Alerts</h2>
+                            <button class="btn btn-primary" id="clearAlertsBtn">
+                                <i class="fas fa-trash"></i>
+                                Clear
+                            </button>
+                        </div>
+                        <div class="card-content">
+                            <div id="liveAlerts" class="alerts-container">
+                                <!-- Dynamic alerts -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert Thresholds -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Alert Thresholds</h2>
+                        </div>
+                        <div class="card-content">
+                            <form id="thresholdsForm" class="thresholds-form">
+                                <div class="form-group">
+                                    <label for="criticalThreshold">Critical Patches Threshold:</label>
+                                    <input type="number" id="criticalThreshold" class="form-input" value="5" min="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="highRiskThreshold">High Risk Patches Threshold:</label>
+                                    <input type="number" id="highRiskThreshold" class="form-input" value="10" min="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="overdueThreshold">Overdue Patches Threshold:</label>
+                                    <input type="number" id="overdueThreshold" class="form-input" value="3" min="1">
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i>
+                                    Update Thresholds
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Real-time Stats -->
+                    <div class="card full-width">
+                        <div class="card-header">
+                            <h2>Live Statistics</h2>
+                        </div>
+                        <div class="card-content">
+                            <div id="liveStats" class="live-stats-grid">
+                                <!-- Dynamic live stats -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Page -->
+            <div class="page-content hidden" id="history-page">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Patch History</h2>
+                        <div class="card-actions">
+                            <select id="historyStatusFilter" class="select-input">
+                                <option value="all">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="completed">Completed</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                            <select id="historySystemFilter" class="select-input">
+                                <option value="all">All Systems</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-content">
+                        <div class="table-container">
+                            <table class="patches-table" id="historyTable">
+                                <thead>
+                                    <tr>
+                                        <th>System ID</th>
+                                        <th>Patch ID</th>
+                                        <th>CVE ID</th>
+                                        <th>Risk Score</th>
+                                        <th>Scheduled Time</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody">
+                                    <!-- Dynamic content -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Processing...</p>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
